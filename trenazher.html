@@ -8,7 +8,7 @@
             --bg-dark: #0a0e17;
             --panel-dark: #121621;
             --text-light: #f0f4ff;
-            --accent: #34d399; /* Изменен цвет акцента для свежести */
+            --accent: #34d399; 
             --error: #ef4444;
             --success: #22c55e;
             --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
@@ -37,8 +37,25 @@
             align-items: flex-start;
             min-height: 100vh;
             padding: 20px;
+            position: relative; /* Важно для корректного наложения */
             transition: var(--transition);
         }
+
+        /* === НОВАЯ НАДПИСЬ В ЛЕВОМ УГЛУ === */
+        .corner-label {
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 100; /* Чтобы была поверх всех элементов */
+            font-size: 0.75rem;
+            opacity: 0.6;
+            pointer-events: none; /* Чтобы надпись не блокировала клики мышью под ней */
+            user-select: none;
+            font-family: var(--font-mono);
+            letter-spacing: 0.5px;
+        }
+        .theme-light .corner-label { color: #1f2937; }
+        .theme-dark .corner-label { color: #f0f4ff; }
 
         .wrapper {
             width: 100%;
@@ -46,6 +63,7 @@
             opacity: 0;
             transform: translateY(20px);
             animation: fadeInUp 0.6s ease-out forwards;
+            z-index: 50;
         }
 
         @keyframes fadeInUp {
@@ -70,7 +88,6 @@
         }
         h1:hover { transform: scale(1.05); }
 
-        /* Панель НАВИГАЦИИ И УПРАВЛЕНИЯ */
         .nav-panel {
             backdrop-filter: blur(10px);
             background: rgba(18, 22, 33, 0.7);
@@ -103,7 +120,6 @@
         select:focus, button:focus { outline: 2px solid var(--accent); }
         button:hover { background: var(--accent); color: #000; }
         
-        /* Скрытая страница "О тренажере" */
         .page-info {
             display: none;
             padding: 30px;
@@ -121,7 +137,6 @@
         .page-info ul { list-style-type: disc; margin-left: 25px; margin-bottom: 15px; }
         .page-info li { margin-bottom: 8px; }
 
-        /* Блок текста (тренировка) */
         .typing-area {
             position: relative;
             background: rgba(18, 22, 33, 0.5);
@@ -166,7 +181,6 @@
             filter: drop-shadow(0 0 2px var(--error));
         }
 
-        /* Статистика */
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -194,7 +208,6 @@
             -webkit-text-fill-color: transparent;
         }
 
-        /* Ввод */
         #input-target {
             position: fixed;
             left: -500vw;
@@ -203,7 +216,6 @@
             opacity: 0;
         }
 
-        /* Адаптивность */
         @media (max-width: 640px) {
             .wrapper { padding: 0 15px; }
             h1 { font-size: 1.6rem; }
@@ -215,14 +227,15 @@
 </head>
 <body class="theme-dark">
 
+<!-- САМА НАДПИСЬ -->
+<div class="corner-label">By NestStep</div>
+
 <div class="wrapper">
     <header>
-        <!-- ЗАМЕНА НАЗВАНИЯ -->
         <h1 id="title">Клавиатурный тренажер FastHands</h1>
         <p style="text-align:center; opacity:0.7;">Бесконечные фразы • Современный дизайн</p>
     </header>
 
-    <!-- ПАНЕЛЬ НАВИГАЦИИ -->
     <div class="nav-panel">
         <div class="nav-group">
             <button id="infoBtn">ℹ️ О тренажере</button>
@@ -239,7 +252,6 @@
         </div>
     </div>
 
-    <!-- ГЛАВНАЯ СТРАНИЦА ТРЕНИРОВКИ -->
     <div id="training-page">
         <div id="text-output" class="typing-area"></div>
         <input type="text" id="input-target" autocomplete="off" spellcheck="false">
@@ -251,7 +263,6 @@
         </div>
     </div>
 
-    <!-- СТРАНИЦА ИНФОРМАЦИИ (название изменено внутри текста) -->
     <section id="info-page" class="page-info">
         <h2>⚡ О тренажере «FastHands»</h2>
         <p>Добро пожаловать в современный клавиатурный тренажер <strong>FastHands</strong>, созданный для тех, кто хочет научиться печатать вслепую быстро и эффективно.</p>
