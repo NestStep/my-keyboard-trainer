@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>FastHands | Клавиатурный тренажер</title>
+    <style>
+        :root {
+            --bg-dark: #0a0e17;
+            --panel-dark: #121621;
+            --text-light: #f0f4ff;
+            --accent: #34d399; /* Изменен цвет акцента для свежести */
+            --error: #ef4444;
+            --success: #22c55e;
+            --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+            --radius: 16px;
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .theme-light {
+            --bg-dark: #ffffff;
+            --panel-dark: #f8f9fa;
+            --text-light: #1f2937;
+            --accent: #10b981;
+            --error: #dc2626;
+            --success: #059669;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            line-height: 1.6;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px;
+            transition: var(--transition);
+        }
+
+        .wrapper {
+            width: 100%;
+            max-width: 800px;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+
+        @keyframes fadeInUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        h1 { 
+            font-size: 2rem; 
+            margin-bottom: 8px;
+            cursor: pointer;
+            user-select: none;
+            display: inline-block;
+            background: linear-gradient(135deg, var(--accent), #14b8a6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            transition: var(--transition);
+        }
+        h1:hover { transform: scale(1.05); }
+
+        /* Панель НАВИГАЦИИ И УПРАВЛЕНИЯ */
+        .nav-panel {
+            backdrop-filter: blur(10px);
+            background: rgba(18, 22, 33, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: var(--radius);
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+        .nav-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        select, button {
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: var(--panel-dark);
+            color: var(--text-light);
+            font-family: inherit;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 0.9rem;
+        }
+        select:focus, button:focus { outline: 2px solid var(--accent); }
+        button:hover { background: var(--accent); color: #000; }
+        
+        /* Скрытая страница "О тренажере" */
+        .page-info {
+            display: none;
+            padding: 30px;
+            background: rgba(18, 22, 33, 0.5);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius);
+            text-align: left;
+            line-height: 1.8;
+        }
+        .page-info.active { display: block; animation: infoFadeIn 0.4s ease-out; }
+        @keyframes infoFadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .page-info h2 { color: var(--accent); margin-bottom: 15px; }
+        .page-info p { margin-bottom: 15px; }
+        .page-info ul { list-style-type: disc; margin-left: 25px; margin-bottom: 15px; }
+        .page-info li { margin-bottom: 8px; }
+
+        /* Блок текста (тренировка) */
+        .typing-area {
+            position: relative;
+            background: rgba(18, 22, 33, 0.5);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius);
+            padding: 30px;
+            min-height: 120px;
+            font-family: var(--font-mono);
+            font-size: 1.2rem;
+            letter-spacing: 0.02em;
+            white-space: pre-wrap;
+            word-break: break-word;
+            overflow-x: hidden;
+            z-index: 2;
+        }
+        .char {
+            display: inline-block;
+            min-width: 0.8ch;
+            padding: 0 1px;
+            transition: transform 0.1s ease;
+        }
+        .char.current { 
+            background: var(--accent); 
+            color: #000; 
+            border-radius: 2px;
+            transform: scale(1.08);
+        }
+        .char.correct { color: var(--success); }
+        .char.wrong { 
+            color: var(--error); 
+            text-decoration: line-through;
+            position: relative;
+        }
+        .char.wrong::after {
+            content: '✕';
+            position: absolute;
+            right: -12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.75rem;
+            filter: drop-shadow(0 0 2px var(--error));
+        }
+
+        /* Статистика */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin: 25px 0;
+        }
+        .stat-card {
+            background: rgba(18, 22, 33, 0.6);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 18px;
+            border-radius: var(--radius);
+            text-align: center;
+            transition: var(--transition);
+        }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: 0 10px 15px rgba(0,0,0,0.1); }
+        .stat-label { font-size: 0.8rem; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-value { 
+            font-size: 1.8rem; 
+            font-weight: bold; 
+            margin-top: 4px;
+            font-family: var(--font-mono);
+            background: linear-gradient(90deg, var(--accent), #fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Ввод */
+        #input-target {
+            position: fixed;
+            left: -500vw;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+        }
+
+        /* Адаптивность */
+        @media (max-width: 640px) {
+            .wrapper { padding: 0 15px; }
+            h1 { font-size: 1.6rem; }
+            .typing-area { padding: 20px; font-size: 1.1rem; }
+            .nav-panel { flex-direction: column; gap: 10px; }
+            .stat-value { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body class="theme-dark">
+
+<div class="wrapper">
+    <header>
+        <!-- ЗАМЕНА НАЗВАНИЯ -->
+        <h1 id="title">Клавиатурный тренажер FastHands</h1>
+        <p style="text-align:center; opacity:0.7;">Бесконечные фразы • Современный дизайн</p>
+    </header>
+
+    <!-- ПАНЕЛЬ НАВИГАЦИИ -->
+    <div class="nav-panel">
+        <div class="nav-group">
+            <button id="infoBtn">ℹ️ О тренажере</button>
+            <button id="resetBtn">🔄 Сброс</button>
+        </div>
+        <div class="nav-group">
+            <label for="phraseLength" style="margin-right:8px;">Длина:</label>
+            <select id="phraseLength">
+                <option value="short">Короткие</option>
+                <option value="medium" selected>Средние</option>
+                <option value="long">Длинные</option>
+            </select>
+            <button id="themeToggle">🌙 Тема</button>
+        </div>
+    </div>
+
+    <!-- ГЛАВНАЯ СТРАНИЦА ТРЕНИРОВКИ -->
+    <div id="training-page">
+        <div id="text-output" class="typing-area"></div>
+        <input type="text" id="input-target" autocomplete="off" spellcheck="false">
+        <div class="stats-grid">
+            <div class="stat-card"><div class="stat-label">Скорость (CPM)</div><div id="cpm" class="stat-value">0</div></div>
+            <div class="stat-card"><div class="stat-label">Точность</div><div id="accuracy" class="stat-value">100%</div></div>
+            <div class="stat-card"><div class="stat-label">Ошибки</div><div id="errors" class="stat-value">0</div></div>
+            <div class="stat-card"><div class="stat-label">Время</div><div id="timer" class="stat-value">00:00</div></div>
+        </div>
+    </div>
+
+    <!-- СТРАНИЦА ИНФОРМАЦИИ (название изменено внутри текста) -->
+    <section id="info-page" class="page-info">
+        <h2>⚡ О тренажере «FastHands»</h2>
+        <p>Добро пожаловать в современный клавиатурный тренажер <strong>FastHands</strong>, созданный для тех, кто хочет научиться печатать вслепую быстро и эффективно.</p>
+        
+        <h3>Почему именно этот метод?</h3>
+        <p>Навык слепой десятипальцевой печати позволяет перенести фокус внимания с механики набора текста на содержание мыслей. Пока ваши пальцы работают автоматически, мозг полностью занят творчеством или решением задач.</p>
+
+        <h3>Особенности тренажера:</h3>
+        <ul>
+            <li><strong>Свобода действий:</strong> Вы можете ошибаться, стирать текст и продолжать тренировку в своем темпе без жестких ограничений.</li>
+            <li><strong>Разнообразие фраз:</strong> Система использует базу панграмм. Тренировка кажется бесконечной, так как фразы не повторяются до полного исчерпания базы.</li>
+            <li><strong>Современный интерфейс:</strong> Дизайн выполнен в стиле Glassmorphism с поддержкой светлой и темной темы.</li>
+            <li><strong>Мгновенная статистика:</strong> Отслеживайте свой CPM (символов в минуту) и точность в реальном времени.</li>
+        </ul>
+
+        <h3>Как заниматься:</h3>
+        <ol>
+            <li>Выберите длину фраз в панели управления сверху.</li>
+            <li>Установите руки на основной ряд клавиш (<strong>ФЫВА</strong> для левой руки и <strong>ОЛДЖ</strong> для правой).</li>
+            <li>Просто начните печатать текст, который появится на экране.</li>
+            <li>Не смотрите на клавиатуру! Если допустили ошибку — просто продолжайте дальше.</li>
+        </ol>
+
+        <p><small>Версия интерфейса: 2.1 | Разработано на базе GigaChat</small></p>
+    </section>
+</div>
+
+<script>
+// === БАЗЫ ДАННЫХ ФРАЗ ===
+const PHRASES_SHORT = ["В чащах юга жил бы цитрус.", "Флегматичный ёж взял чижу.", "Эх, чужак, общий съём цен."];
+const PHRASES_MEDIUM = [
+    "Съешь ещё этих мягких французских булочек да выпей чаю.",
+    "Любя, съешь щипцы, — вздохнёт мэр, — кайф жгуч.",
+    "На дворе трава, на траве дрова.",
+    "Карл у Клары украл кораллы, а Клара у Карла украла кларнет.",
+    "Эй, жлоб! Где туз? Прячь юных съёмщиц в шкаф."
+];
+const PHRASES_LONG = [
+    "Государев указ: душегубцев да шваль всякую высечь, да калёным железом по щекам этих физиономий съездить!",
+    "Лингвисты в ужасе: фиг выговоришь этюд: «подъём челябинский, запах щец».",
+    "Всё ускоряющаяся эволюция компьютерных технологий предъявила жёсткие требования к производителям..."
+];
+
+let currentPhrase = "";
+let typedChars = 0;
+let errorCount = 0;
+let startTime = null;
+let timerInterval = null;
+const inputTarget = document.getElementById('input-target');
+const textOutput = document.getElementById('text-output');
+const AUDIO_ERROR = new Audio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAABCxAgAEABAAZGF0YQQAAAAAAA==");
+
+/* --- ЭЛЕМЕНТЫ СТРАНИЦЫ --- */
+const trainingPage = document.getElementById('training-page');
+const infoPage = document.getElementById('info-page');
+const infoBtn = document.getElementById('infoBtn');
+const resetBtn = document.getElementById('resetBtn');
+const themeToggle = document.getElementById('themeToggle');
+const title = document.getElementById('title');
+
+/* --- ЛОГИКА ПЕРЕКЛЮЧЕНИЯ СТРАНИЦ --- */
+function showTraining() {
+    trainingPage.style.display = 'block';
+    infoPage.classList.remove('active');
+    setTimeout(() => infoPage.style.display = 'none', 400);
+}
+function showInfo() {
+    infoPage.style.display = 'block';
+    requestAnimationFrame(() => infoPage.classList.add('active'));
+    trainingPage.style.display = 'none';
+}
+
+/* --- ОБРАБОТЧИКИ СОБЫТИЙ --- */
+infoBtn.addEventListener('click', showInfo);
+title.addEventListener('click', showTraining);
+resetBtn.addEventListener('click', resetSession);
+
+themeToggle.addEventListener('click', () => {
+    const isLight = document.body.classList.toggle('theme-light');
+    localStorage.setItem('theme', isLight ? 'light' : 'dark');
+    themeToggle.textContent = isLight ? '☀️ Тема' : '🌙 Тема';
+});
+if(localStorage.getItem('theme') === 'light') {
+    document.body.classList.add('theme-light');
+    themeToggle.textContent = '☀️ Тема';
+} else {
+    document.body.classList.add('theme-dark');
+    themeToggle.textContent = '🌙 Тема';
+}
+
+/* --- ЛОГИКА ТРЕНИРОВКИ --- */
+function formatTime(ms) {
+    const totalSeconds = Math.floor(ms / 1000);
+    return `${String(Math.floor(totalSeconds / 60)).padStart(2, '0')}:${String(totalSeconds % 60).padStart(2, '0')}`;
+}
+function updateStats() {
+    if (!startTime) return;
+    const elapsedMs = Date.now() - startTime;
+    const minutes = elapsedMs / 60000;
+    const cpm = Math.round(typedChars / minutes);
+    const accuracy = typedChars > 0 ? Math.max(0, Math.round(((typedChars - errorCount) / typedChars) * 100)) : 100;
+    document.getElementById('cpm').classList.add('pulse');
+    document.getElementById('accuracy').classList.add('pulse');
+    setTimeout(() => { document.getElementById('cpm').classList.remove('pulse'); document.getElementById('accuracy').classList.remove('pulse'); }, 200);
+    document.getElementById('cpm').textContent = cpm;
+    document.getElementById('accuracy').textContent = accuracy + '%';
+    document.getElementById('errors').textContent = errorCount;
+    document.getElementById('timer').textContent = formatTime(elapsedMs);
+}
+function renderText() {
+    let html = '';
+    for (let i = 0; i < currentPhrase.length; i++) {
+        const char = currentPhrase[i];
+        let cls = 'char';
+        if (i < typedChars) { cls += (inputTarget.value[i] === char) ? ' correct' : ' wrong'; }
+        else if (i === typedChars) { cls += ' current'; }
+        const displayChar = char === ' ' ? '&nbsp;' : char.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        html += `<span class="${cls}">${displayChar}</span>`;
+    }
+    textOutput.innerHTML = html;
+}
+function getNextPhrase() {
+    const lengthSelect = document.getElementById('phraseLength').value;
+    let pool = [];
+    switch(lengthSelect) {
+        case 'short': pool = [...PHRASES_SHORT]; break;
+        case 'medium': pool = [...PHRASES_MEDIUM]; break;
+        case 'long': pool = [...PHRASES_LONG]; break;
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
+}
+function resetSession() {
+    clearInterval(timerInterval);
+    startTime = null;
+    typedChars = 0;
+    errorCount = 0;
+    currentPhrase = getNextPhrase();
+    renderText();
+    document.getElementById('cpm').textContent = '0';
+    document.getElementById('accuracy').textContent = '100%';
+    document.getElementById('errors').textContent = '0';
+    document.getElementById('timer').textContent = '00:00';
+    inputTarget.value = '';
+    inputTarget.focus();
+    showTraining();
+}
+
+inputTarget.addEventListener('input', (e) => {
+    if (!startTime) { startTime = Date.now(); timerInterval = setInterval(updateStats, 50); }
+    const value = e.target.value;
+    if (value.length < typedChars) { typedChars--; if (errorCount > 0) errorCount--; renderText(); return; }
+    const expectedChar = currentPhrase[typedChars];
+    const pressedChar = value[value.length - 1];
+    typedChars++;
+    if (pressedChar !== expectedChar) { errorCount++; AUDIO_ERROR.play(); }
+    renderText();
+    if (typedChars >= currentPhrase.length) {
+        clearInterval(timerInterval); updateStats();
+        document.querySelectorAll('.char.correct').forEach(c => c.style.color = 'var(--success)');
+        setTimeout(resetSession, 1200);
+    }
+});
+
+// Инициализация
+resetSession();
+showTraining();
+
+</script>
+
+</body>
+</html>
